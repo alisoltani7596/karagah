@@ -234,3 +234,16 @@ input[type=text]:focus { outline: none; border-color: var(--accent); }
   .chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .pico { border-radius: 50%; background: #fdf3e4; box-shadow: inset 0 0 0 1px rgba(74,47,36,.15); }
+
+/* Motion */
+.dice.rolling .die { animation: tumble .12s linear infinite; }
+.dice.land .die { animation: land .35s cubic-bezier(.34,1.56,.64,1); }
+@keyframes tumble { 0% { transform: rotate(-12deg) translateY(-2px); } 50% { transform: rotate(12deg) translateY(1px); } 100% { transform: rotate(-12deg) translateY(-2px); } }
+@keyframes land { 0% { transform: scale(1.35) rotate(8deg); } 100% { transform: none; } }
+.reveal .bigcard { animation: flipin .6s cubic-bezier(.34,1.56,.64,1) both; }
+@keyframes flipin { 0% { transform: perspective(500px) rotateY(90deg) scale(.7); opacity: .4; } 100% { transform: none; opacity: 1; } }
+.pawn.me .pawnsvg { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 3px var(--gold)); }
+.itok, .pawn { position: relative; }
+@media (prefers-reduced-motion: reduce) {
+  .pawn.now, .room.reach, .turn.mine, .vbtn.invite, .reveal .bigcard, .dice .die { animation: none !important; }
+}
