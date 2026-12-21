@@ -1,6 +1,6 @@
 import * as R from "./rules.js?v=2";
-import { T, LANG, digits, ICONS, langSwitchHTML, wireLangSwitch } from "./i18n.js?v=2";
-import { roomSVG, itemSVG, HATCH_SVG, pawnSVG } from "./art.js?v=2";
+import { T, LANG, digits, ICONS, langSwitchHTML, wireLangSwitch } from "./i18n.js?v=3";
+import { roomSVG, itemSVG, HATCH_SVG, pawnSVG } from "./art.js?v=3";
 import { voice, joinVoice, leaveVoice, setMic } from "./voice.js?v=1";
 
 // ---------------------------------------------------------------------------

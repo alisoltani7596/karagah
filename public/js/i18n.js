@@ -6,12 +6,11 @@ export function setLang(l) { try { localStorage.setItem(KEY, l); } catch {} loca
 export const digits = (n) => (LANG === "fa" ? String(n).replace(/[0-9]/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[d]) : String(n));
 
 // Pictures for the cards (the same in both languages).
-import { itemSVG, roomSVG } from "./art.js?v=2";
+import { itemSVG, roomSVG, personSVG } from "./art.js?v=3";
 export const ICONS = {
-  s0: "👴", s1: "👩", s2: "🧑", s3: "👧", s4: "👨‍🌾", s5: "👨‍⚕️",
   r0: "🪜", r1: "🏛️", r2: "📚", r3: "🪞", r4: "⛲", r5: "🍊", r6: "🍳", r7: "🚪", r8: "🕯️",
 };
-for (let i = 0; i < 6; i++) ICONS["h" + i] = itemSVG("h" + i);
+for (let i = 0; i < 6; i++) { ICONS["s" + i] = personSVG("s" + i, "ico pico"); ICONS["h" + i] = itemSVG("h" + i); }
 for (let i = 0; i < 9; i++) ICONS["r" + i] = roomSVG(i, i === 4 ? [3, 3] : [5, 5], [], "ico rico" + (i === 4 ? " round" : ""));
 
 const fa = {
