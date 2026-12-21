@@ -335,3 +335,105 @@ export const HATCH_SVG = `<svg class="hatch" viewBox="0 0 24 24" aria-hidden="tr
 
 // A game piece in the player's colour.
 export const pawnSVG = (color) => `<svg class="pawnsvg" viewBox="0 0 20 24" aria-hidden="true" style="color:${color}"><ellipse cx="10" cy="21.3" rx="7.3" ry="2.4" fill="rgba(0,0,0,.28)"/><path d="M3.6 21 C3.6 15.5 6.5 12.8 10 12 C13.5 12.8 16.4 15.5 16.4 21 Z" fill="currentColor" stroke="#fff" stroke-width="1.5"/><circle cx="10" cy="7" r="4.8" fill="currentColor" stroke="#fff" stroke-width="1.5"/><circle cx="8.4" cy="5.6" r="1.4" fill="#fff" opacity=".55"/></svg>`;
+
+// ---------------------------------------------------------------------------
+// The six suspects, as head-and-shoulders portraits in 48 x 48.
+// ---------------------------------------------------------------------------
+const INK = "#2b1a10";
+const shoulders = (f, a = "") => path("M5 48 C5 39 13 34.5 24 34.5 C35 34.5 43 39 43 48 Z", f, a);
+const neck = (skin) => rect(20.5, 27, 7, 9, skin) + path("M20.5 31 Q24 33.5 27.5 31 L27.5 33 Q24 35 20.5 33 Z", "rgba(0,0,0,.12)");
+const head = (skin) => circ(15.2, 20.5, 2.2, skin) + circ(32.8, 20.5, 2.2, skin) + ell(24, 19.5, 8.8, 10.2, skin);
+const eyes = (y = 19.5) => ell(20.6, y, 1.1, 1.35, INK) + ell(27.4, y, 1.1, 1.35, INK) + circ(21, y - 0.5, 0.35, "#fff") + circ(27.8, y - 0.5, 0.35, "#fff");
+const brows = (c, w = 1, y = 16.6) => path(`M18.4 ${y + 0.5} Q20.6 ${y - 0.7} 22.6 ${y + 0.2}`, "none", `stroke="${c}" stroke-width="${w}" stroke-linecap="round"`) + path(`M25.4 ${y + 0.2} Q27.4 ${y - 0.7} 29.6 ${y + 0.5}`, "none", `stroke="${c}" stroke-width="${w}" stroke-linecap="round"`);
+const nose = () => path("M24 20.5 Q25.3 23 24 23.6", "none", `stroke="rgba(0,0,0,.28)" stroke-width=".9" stroke-linecap="round"`);
+const smile = (c = "#8a3b2b") => path("M21.2 26.2 Q24 28.2 26.8 26.2", "none", `stroke="${c}" stroke-width="1.1" stroke-linecap="round"`);
+const cheeks = () => circ(18.6, 23.6, 1.6, "#f08a7a", `opacity=".35"`) + circ(29.4, 23.6, 1.6, "#f08a7a", `opacity=".35"`);
+const roundGlasses = (c) => circ(20.6, 19.6, 3, "none", `stroke="${c}" stroke-width=".9"`) + circ(27.4, 19.6, 3, "none", `stroke="${c}" stroke-width=".9"`) + line(23.6, 19.4, 24.4, 19.4, c, 0.9);
+
+const PEOPLE = {
+  // Uncle Bahram: bald with grey sides, a big grey moustache, round glasses, brown suit and tie
+  s0: () => {
+    const skin = "#f0c39b";
+    return shoulders("#6b4a2f") + polygon([[19.5, 34.6], [28.5, 34.6], [24, 43]], "#f6f1e6") +
+      polygon([[23, 36.3], [25, 36.3], [25.7, 42.5], [24, 45], [22.3, 42.5]], RED) +
+      path("M19.5 34.6 L24 43 L21 48 L14 36.5 Z", "#5a3c24") + path("M28.5 34.6 L24 43 L27 48 L34 36.5 Z", "#5a3c24") +
+      neck(skin) + head(skin) +
+      ell(15.8, 16.5, 2.4, 4.6, "#cfc8bf") + ell(32.2, 16.5, 2.4, 4.6, "#cfc8bf") +
+      ell(21, 12.5, 3, 1.4, "#fff", `opacity=".35"`) +
+      brows("#a8a198", 1.3) + eyes() + roundGlasses("#3b2416") + nose() +
+      path("M18.6 25 Q21 22.6 24 24.2 Q27 22.6 29.4 25 Q27.6 26.8 24 25.6 Q20.4 26.8 18.6 25 Z", "#c4bdb3") +
+      path("M22 27.6 Q24 28.6 26 27.6", "none", `stroke="#8a3b2b" stroke-width="1" stroke-linecap="round"`);
+  },
+  // Aunt Shirin: a flowered headscarf, a teal dress
+  s1: () => {
+    const skin = "#f2c6a2";
+    let s = shoulders(TURQ) + path("M18 35 Q24 40 30 35", "none", `stroke="#1f7a6f" stroke-width="1.2"`);
+    s += path("M12.5 31 C10 14 16 6.5 24 6.5 C32 6.5 38 14 35.5 31 L34 37.5 Q24 40 14 37.5 Z", "#8e2c5c");
+    s += neck(skin) + ell(24, 20.5, 8.2, 9.6, skin);
+    s += path("M16.4 17 Q24 9.6 31.6 17 Q24 12.6 16.4 17 Z", "#4a2c18");
+    s += path("M15 21 C14.5 11 19 8.6 24 8.6 C29 8.6 33.5 11 33 21 C32 13.5 28.5 11.2 24 11.2 C19.5 11.2 16 13.5 15 21 Z", "#a63a6e");
+    for (const [x, y] of [[14, 27], [17.5, 33], [31, 33], [34.2, 26.5], [24, 7.8], [18, 9.5], [30, 9.5], [13.4, 19], [34.6, 19]])
+      s += star(x, y, 5, 1.5, 0.7, "#f4c430") + circ(x, y, 0.45, "#fff");
+    s += brows("#4a2c18", 1, 17.2) + eyes(20.3) + nose() + cheeks() + path("M21.4 26.4 Q24 28.4 26.6 26.4 Q24 27.2 21.4 26.4 Z", "#c0392b", `stroke="#c0392b" stroke-width=".8"`);
+    return s;
+  },
+  // Kaveh: young, black curly hair, a bit of stubble, olive jacket over a white T-shirt
+  s2: () => {
+    const skin = "#e2ac80";
+    let s = shoulders("#5a6b3a") + path("M18.5 34.8 Q24 39.5 29.5 34.8 L29 37 Q24 41 19 37 Z", "#f6f1e6");
+    s += path("M18.5 34.8 L15 48 L12 48 Q12 39 18.5 34.8 Z", "#4a5a2e") + path("M29.5 34.8 L33 48 L36 48 Q36 39 29.5 34.8 Z", "#4a5a2e");
+    s += neck(skin) + head(skin);
+    s += path("M15.6 22 Q16.5 30.5 24 30.5 Q31.5 30.5 32.4 22 Q31 27.5 24 27.8 Q17 27.5 15.6 22 Z", "#3b2416", `opacity=".28"`);
+    for (const [x, y, r] of [[16.5, 15, 3.3], [19.5, 11.5, 3.6], [24, 10.2, 3.8], [28.5, 11.5, 3.6], [31.5, 15, 3.3], [21.5, 14, 3], [26.5, 14, 3], [15.4, 18.5, 2.2], [32.6, 18.5, 2.2]])
+      s += circ(x, y, r, "#1f1410");
+    for (const [x, y] of [[19, 11], [24, 9.4], [29, 11], [17, 14.6], [31, 14.6]]) s += circ(x, y, 0.9, "#4a3a30");
+    s += brows("#1f1410", 1.6, 16.9) + eyes(19.8) + nose() + smile();
+    return s;
+  },
+  // Negar: long dark hair with a red hairband, a sunny top
+  s3: () => {
+    const skin = "#f4cba8";
+    let s = path("M12.5 22 C11.5 9.5 17.5 7.6 24 7.6 C30.5 7.6 36.5 9.5 35.5 22 L37 38 Q24 41 11 38 Z", "#4a2c18");
+    s += shoulders("#f4a261") + path("M18 35 Q24 40.5 30 35", "none", `stroke="#d9823f" stroke-width="1.2"`);
+    s += path("M12.5 30 L11 40 L16 40 L17 32 Z", "#4a2c18") + path("M35.5 30 L37 40 L32 40 L31 32 Z", "#4a2c18");
+    s += neck(skin) + head(skin);
+    s += path("M15.2 19 C14.6 10.5 19 9 24 9 C29 9 33.4 10.5 32.8 19 C31 14.6 28 13.4 25.4 14.6 C23 13 19 13.6 15.2 19 Z", "#5a3520");
+    s += path("M15.6 14.6 Q24 7 32.4 14.6", "none", `stroke="#d62828" stroke-width="2" stroke-linecap="round"`);
+    s += brows("#4a2c18", 0.9, 17) + eyes(20) + nose() + cheeks() + smile("#c0392b");
+    return s;
+  },
+  // Mash-Rahim the gardener: a felt hat, a white beard, a vest over his shirt, a sprig in his pocket
+  s4: () => {
+    const skin = "#d39a72";
+    let s = shoulders("#e9dfc9") + path("M5 48 C5 40 10 36 17 35 L20 48 Z", "#3d4a3a") + path("M43 48 C43 40 38 36 31 35 L28 48 Z", "#3d4a3a");
+    s += path("M33 41 l1.5 -4 M34.5 37 q2 -1 2.5 1 M34.5 37 q-2 -1.5 -1 -3", "none", `stroke="#4f8a3a" stroke-width="1.1" stroke-linecap="round"`);
+    s += circ(36.8, 38.2, 1.1, "#6a994e") + circ(33.4, 34.2, 1.1, "#6a994e");
+    s += neck(skin) + head(skin);
+    s += path("M15.3 21 Q14.6 36 24 38.5 Q33.4 36 32.7 21 Q31 27.6 24 27.6 Q17 27.6 15.3 21 Z", "#eeeae2");
+    s += path("M18.8 25 Q21 23 24 24.3 Q27 23 29.2 25 Q27 26.4 24 25.6 Q21 26.4 18.8 25 Z", "#f8f6f1", `stroke="#d8d2c6" stroke-width=".5"`);
+    s += path("M13.5 15.5 Q13.5 5.5 24 5.5 Q34.5 5.5 34.5 15.5 Z", "#8b6b4a") + rect(12.5, 14.3, 23, 3, "#6e5236", `rx="1.5"`);
+    s += path("M18 9 Q24 7 30 9", "none", `stroke="#a3845f" stroke-width=".8"`);
+    s += brows("#e6e0d6", 1.4, 18) + eyes(20.6) + nose();
+    return s;
+  },
+  // Dr. Sadri: neat greying hair, square glasses, a white coat and a stethoscope
+  s5: () => {
+    const skin = "#efc29c";
+    let s = shoulders("#f8f8f6", `stroke="#cfcfcf" stroke-width=".8"`);
+    s += polygon([[19.5, 34.6], [28.5, 34.6], [24, 42]], "#7fb3e0");
+    s += path("M19.5 34.6 L24 42 L20.5 48 L15 37 Z", "#ececea", `stroke="#cfcfcf" stroke-width=".6"`) + path("M28.5 34.6 L24 42 L27.5 48 L33 37 Z", "#ececea", `stroke="#cfcfcf" stroke-width=".6"`);
+    s += path("M17.5 35.5 Q15 43 20 45", "none", `stroke="#555" stroke-width="1.4" stroke-linecap="round"`) + path("M30.5 35.5 Q33 41 31 44", "none", `stroke="#555" stroke-width="1.4" stroke-linecap="round"`);
+    s += circ(20.6, 45.4, 2, "#b8bec4", `stroke="#666" stroke-width=".7"`);
+    s += rect(31, 41, 4, 1.4, "#2a6fdb", `rx=".5"`);
+    s += neck(skin) + head(skin);
+    s += path("M15.2 19 C14.8 9.6 19.5 8.6 24 8.6 C29.5 8.6 33.6 11 32.8 19 C31.6 13.6 28.6 12.2 23.5 12.8 C20 13.2 17.4 14.6 15.2 19 Z", "#4d4d4d");
+    s += path("M26 9.2 C29.5 9.6 32 11.5 32.6 15", "none", `stroke="#a8a8a8" stroke-width="1.4" stroke-linecap="round"`);
+    s += ell(15.6, 17.5, 1.3, 3.2, "#9a9a9a") + ell(32.4, 17.5, 1.3, 3.2, "#9a9a9a");
+    s += brows("#4d4d4d", 1.1, 16.6) + eyes(19.8);
+    s += rect(17.6, 17.6, 6, 4.6, "none", `rx="1" stroke="#1d3557" stroke-width=".9"`) + rect(24.4, 17.6, 6, 4.6, "none", `rx="1" stroke="#1d3557" stroke-width=".9"`) + line(23.6, 19.2, 24.4, 19.2, "#1d3557", 0.9);
+    s += nose() + smile();
+    return s;
+  },
+};
+
+export const personSVG = (s, cls = "ico") => `<svg class="${cls}" viewBox="0 0 48 48" aria-hidden="true">${PEOPLE[s]()}</svg>`;
