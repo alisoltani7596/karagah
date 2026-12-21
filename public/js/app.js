@@ -1,6 +1,7 @@
 import * as R from "./rules.js?v=2";
-import { T, LANG, digits, ICONS, langSwitchHTML, wireLangSwitch } from "./i18n.js?v=3";
+import { T, LANG, digits, ICONS, langSwitchHTML, wireLangSwitch } from "./i18n.js?v=4";
 import { roomSVG, itemSVG, HATCH_SVG, pawnSVG } from "./art.js?v=3";
+import { sfx, soundOn, setSound } from "./sfx.js?v=1";
 import { voice, joinVoice, leaveVoice, setMic } from "./voice.js?v=1";
 
 // ---------------------------------------------------------------------------
@@ -128,6 +129,7 @@ function setState(s) {
   if (s.now) S.clockOffset = s.now - Date.now();
   syncVoicePresence(prev, s);
   const g = s.game;
+  if (g && prev && prev.game && (prev.round || 1) === (s.round || 1) && g.moveNo > prev.game.moveNo) gameEvents(prev.game, g, s);
   if (g && g.moveNo !== S.lastMoveNo) {
     const wasMine = prev && prev.game && prev.game.waiting === prev.you;
     if (g.waiting === s.you && !wasMine && S.lastMoveNo !== -1) { try { navigator.vibrate && navigator.vibrate([120, 80, 120]); } catch {} }
@@ -189,6 +191,24 @@ function showRules() { openModal(T.rulesHTML); }
 // Screens: home, join, lobby
 // ---------------------------------------------------------------------------
 const LOGO = `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="20" cy="20" r="13" fill="none" stroke="var(--accent)" stroke-width="5"/><path d="M29.5 29.5L42 42" stroke="var(--wood)" stroke-width="7" stroke-linecap="round"/><circle cx="20" cy="20" r="5" fill="var(--gold)"/></svg>`;
+
+// What just happened, as sound (and a note for the dice animation). Only real changes count.
+const reduceMotion = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+function gameEvents(a, b, s) {
+  if (b.dice && b.step === "move" && a.step === "roll") { sfx.dice(); S.rollAt = Date.now(); }
+  let entered = false, walked = 0;
+  b.pos.forEach((p, i) => {
+    const q = a.pos[i] || {};
+    if (p.room !== undefined && p.room !== q.room) entered = true;
+    else if (p.cell && (!q.cell || p.cell[0] !== q.cell[0] || p.cell[1] !== q.cell[1])) walked = Math.max(walked, 3);
+  });
+  if (entered) setTimeout(sfx.door, 250); else if (walked) sfx.steps(walked);
+  if (a.items && b.items && b.items.some((r, h) => r !== a.items[h])) setTimeout(sfx.item, 350);
+  const newAcc = b.accusations.length > a.accusations.length ? b.accusations[b.accusations.length - 1] : null;
+  if (b.over && !a.over && b.winner !== null) setTimeout(b.winner === s.you ? sfx.win : sfx.lose, 200);
+  else if (newAcc && !newAcc.ok) setTimeout(sfx.lose, 200);
+  else if (b.waiting === s.you && a.waiting !== s.you && !b.over) setTimeout(sfx.turn, 450);
+}
 
 function render() {
   if (!S.code) return;
@@ -452,11 +472,13 @@ function renderGame() {
         <button class="btn" id="mRules">${T.rules}</button>
         <button class="btn" id="mShare">${T.gameLink}</button>
         <button class="btn" id="mSet">${T.settings}</button>
+        <button class="btn" id="mSound">${soundOn() ? "🔊" : "🔇"} ${T.sounds}: ${soundOn() ? T.on : T.off}</button>
         <a class="btn" href="#" id="mHome">${T.home}</a>`);
       m.querySelector("#menuNet").innerHTML = $("#net").innerHTML;
       m.querySelector("#mRules").onclick = showRules;
       m.querySelector("#mShare").onclick = showShare;
       m.querySelector("#mSet").onclick = showSettings;
+      m.querySelector("#mSound").onclick = (e) => { setSound(!soundOn()); e.currentTarget.textContent = `${soundOn() ? "🔊" : "🔇"} ${T.sounds}: ${soundOn() ? T.on : T.off}`; sfx.turn(); };
       m.querySelector("#mHome").onclick = closeModal;
     };
     app.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => { S.tab = b.dataset.tab; renderPanel(); }));
@@ -516,6 +538,9 @@ function buildBoard() {
 
 function renderBoard() {
   const g = game();
+  // Remember where every pawn and token was, so they can glide to where they are now.
+  const before = new Map();
+  if (!reduceMotion()) $("#board").querySelectorAll("[data-fk]").forEach((el) => before.set(el.dataset.fk, el.getBoundingClientRect()));
   for (const el of cellEls.values()) { el.classList.remove("reach", "start"); el.style.removeProperty("--sc"); el.innerHTML = ""; }
   roomEls.forEach((el) => { el.classList.remove("reach", "here"); el.querySelector(".pawns").innerHTML = ""; });
   // Each player's own start square, in their colour.
@@ -525,9 +550,9 @@ function renderBoard() {
   });
   // Hiding-place tokens first, then pawns on top.
   (g.items || []).forEach((room, h) => {
-    if (roomEls[room]) roomEls[room].querySelector(".pawns").insertAdjacentHTML("beforeend", `<span class="itok" title="${esc(cname("h" + h))}">${itemSVG("h" + h, "")}</span>`);
+    if (roomEls[room]) roomEls[room].querySelector(".pawns").insertAdjacentHTML("beforeend", `<span class="itok" data-fk="h${h}" title="${esc(cname("h" + h))}">${itemSVG("h" + h, "")}</span>`);
   });
-  const pawn = (i) => `<span class="pawn${i === g.turn && !g.over ? " now" : ""}${g.out[i] ? " out" : ""}" title="${esc(pname(S.state.players[i]))}">${pawnSVG(`var(--p${i})`)}</span>`;
+  const pawn = (i) => `<span class="pawn${i === g.turn && !g.over ? " now" : ""}${g.out[i] ? " out" : ""}${i === you() ? " me" : ""}" data-fk="p${i}" title="${esc(pname(S.state.players[i]))}">${pawnSVG(`var(--p${i})`)}</span>`;
   g.pos.forEach((p, i) => {
     if (p.room !== undefined) roomEls[p.room].querySelector(".pawns").insertAdjacentHTML("beforeend", pawn(i));
     else { const el = cellEls.get(R.cellKey(p.cell[0], p.cell[1])); if (el) el.insertAdjacentHTML("beforeend", pawn(i)); }
@@ -538,6 +563,15 @@ function renderBoard() {
     for (const k of reach.cells.keys()) { const el = cellEls.get(k); if (el) el.classList.add("reach"); }
     for (const r of reach.rooms) roomEls[r].classList.add("reach");
   }
+  for (const [k, r0] of before) {
+    const el = $("#board").querySelector(`[data-fk="${k}"]`);
+    if (!el) continue;
+    const r1 = el.getBoundingClientRect();
+    const dx = r0.left - r1.left, dy = r0.top - r1.top, dist = Math.hypot(dx, dy);
+    if (dist < 2) continue;
+    el.animate([{ transform: `translate(${dx}px, ${dy}px)`, zIndex: 5 }, { transform: "translate(0, 0)", zIndex: 5 }],
+      { duration: Math.min(800, 280 + dist * 1.6), easing: "cubic-bezier(.25,.8,.25,1)" });
+  }
 }
 
 function renderTurn() {
@@ -547,7 +581,22 @@ function renderTurn() {
   el.className = "turn" + (mine ? " mine" : "");
   el.style.setProperty("--pc", `var(--p${g.turn})`);
   el.innerHTML = `<span class="sw"></span><span>${mine ? T.yourTurn : T.turnOf(esc(pname(s.players[g.turn])))}${s.players[g.turn].online ? "" : ` <small>(${T.offline})</small>`}</span>${g.dice ? diceHTML(g.dice) : ""}`;
+  // Just rolled: tumble through a few faces, then land on the real ones.
+  // (The banner can be redrawn mid-roll by a second update, so the roll keeps its own clock.)
+  clearInterval(diceSpin);
+  const until = (S.rollAt || 0) + 600;
+  if (g.dice && Date.now() < until && !reduceMotion()) {
+    const dice = el.querySelector(".dice"), final = g.dice;
+    dice.classList.add("rolling");
+    const step = () => {
+      if (!dice.isConnected) return clearInterval(diceSpin);
+      if (Date.now() >= until) { clearInterval(diceSpin); dice.innerHTML = die(final[0]) + die(final[1]); dice.classList.replace("rolling", "land"); return; }
+      dice.innerHTML = die(1 + Math.floor(Math.random() * 6)) + die(1 + Math.floor(Math.random() * 6));
+    };
+    step(); diceSpin = setInterval(step, 70);
+  }
 }
+let diceSpin = 0;
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 const die = (n) => `<span class="die" aria-label="${n}">${Array.from({ length: 9 }, (_, i) => `<i${PIPS[n].includes(i) ? ' class="on"' : ""}></i>`).join("")}</span>`;
 const diceHTML = (d) => `<span class="dice">${die(d[0])}${die(d[1])}</span>`;
@@ -693,6 +742,7 @@ function maybeShowResult() {
   S.seenResult = g.moveNo;
   const a = g.ask;
   if (a.shower === null) { toast(T.nobodyShowed); return; }
+  sfx.reveal();
   openModal(`<div class="reveal"><p>${T.shownYou(who(a.shower))}</p><div class="bigcard k${a.card[0]}"><span>${ICONS[a.card]}</span><b>${esc(cname(a.card))}</b></div>
     <button class="btn primary" id="okr">✓</button></div>`, { kind: "result" });
   $("#okr").onclick = closeModal;
