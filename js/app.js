@@ -1,5 +1,6 @@
-import * as R from "./rules.js?v=1";
-import { T, LANG, digits, ICONS, langSwitchHTML, wireLangSwitch } from "./i18n.js?v=1";
+import * as R from "./rules.js?v=2";
+import { T, LANG, digits, ICONS, langSwitchHTML, wireLangSwitch } from "./i18n.js?v=2";
+import { roomSVG, itemSVG, HATCH_SVG, pawnSVG } from "./art.js?v=2";
 import { voice, joinVoice, leaveVoice, setMic } from "./voice.js?v=1";
 
 // ---------------------------------------------------------------------------
@@ -418,7 +419,6 @@ function renderLobby() {
 // ---------------------------------------------------------------------------
 // Game screen
 // ---------------------------------------------------------------------------
-const TUNNEL_ICON = "🕳️";
 
 function renderGame() {
   if (!$("#board")) {
@@ -468,8 +468,10 @@ function renderGame() {
   maybeShowResult();
 }
 
-// The house: courtyard squares, rooms as labelled blocks, doors, and the players' pawns.
+// The house: courtyard squares, rooms drawn as pictures, doors, start squares, pawns and
+// the hiding-place tokens.
 let cellEls = null, roomEls = null;
+const HATCH_CORNER = { 0: "tl", 2: "tr", 6: "bl", 8: "br" };
 function buildBoard() {
   const board = $("#board");
   cellEls = new Map(); roomEls = [];
@@ -480,7 +482,7 @@ function buildBoard() {
     d.className = "cell" + ((r + c) % 2 ? " alt" : "");
     d.style.gridArea = `${r + 1} / ${c + 1}`;
     d.dataset.r = r; d.dataset.c = c;
-    // A door: draw a doorway on the side facing its room.
+    // A door: mark the side facing its room.
     R.DOORS.forEach((ds, room) => {
       if (!ds.some(([dr, dc]) => dr === r && dc === c)) return;
       for (const [dr, dc, side] of [[-1, 0, "t"], [1, 0, "b"], [0, -1, "l"], [0, 1, "r"]]) if (R.roomAt(r + dr, c + dc) === room) d.classList.add("door", "d" + side);
@@ -493,7 +495,11 @@ function buildBoard() {
     d.className = `room rm${i}`;
     d.style.gridArea = `${t + 1} / ${l + 1} / ${b + 2} / ${rr + 2}`;
     d.dataset.room = i;
-    d.innerHTML = `<span class="ricon">${ICONS["r" + i]}</span><span class="rname">${esc(cname("r" + i))}</span>${R.TUNNELS[i] !== undefined ? `<span class="tun" aria-hidden="true">${TUNNEL_ICON}</span>` : ""}<span class="pawns"></span>`;
+    // Openings in the picture's wall where the doors are.
+    const doors = R.DOORS[i].map(([r, c]) => (r === t - 1 ? [c - l, 0, "t"] : r === b + 1 ? [c - l, b - t, "b"] : c === l - 1 ? [0, r - t, "l"] : [rr - l, r - t, "r"]));
+    d.innerHTML = roomSVG(i, [rr - l + 1, b - t + 1], doors, "art") +
+      (R.TUNNELS[i] !== undefined ? `<span class="tun ${HATCH_CORNER[i]}" title="${esc(T.tunnel(cname("r" + R.TUNNELS[i])))}">${HATCH_SVG}</span>` : "") +
+      `<span class="pawns"></span><span class="rname">${esc(cname("r" + i))}</span>`;
     roomEls.push(d);
     frag.appendChild(d);
   });
@@ -510,9 +516,18 @@ function buildBoard() {
 
 function renderBoard() {
   const g = game();
-  for (const el of cellEls.values()) { el.classList.remove("reach"); el.innerHTML = ""; }
+  for (const el of cellEls.values()) { el.classList.remove("reach", "start"); el.style.removeProperty("--sc"); el.innerHTML = ""; }
   roomEls.forEach((el) => { el.classList.remove("reach", "here"); el.querySelector(".pawns").innerHTML = ""; });
-  const pawn = (i) => `<span class="pawn${i === g.turn && !g.over ? " now" : ""}${g.out[i] ? " out" : ""}" style="background:var(--p${i})" title="${esc(pname(S.state.players[i]))}"></span>`;
+  // Each player's own start square, in their colour.
+  R.START_CELLS.slice(0, g.n).forEach(([r, c], i) => {
+    const el = cellEls.get(R.cellKey(r, c));
+    if (el) { el.classList.add("start"); el.style.setProperty("--sc", `var(--p${i})`); }
+  });
+  // Hiding-place tokens first, then pawns on top.
+  (g.items || []).forEach((room, h) => {
+    if (roomEls[room]) roomEls[room].querySelector(".pawns").insertAdjacentHTML("beforeend", `<span class="itok" title="${esc(cname("h" + h))}">${itemSVG("h" + h, "")}</span>`);
+  });
+  const pawn = (i) => `<span class="pawn${i === g.turn && !g.over ? " now" : ""}${g.out[i] ? " out" : ""}" title="${esc(pname(S.state.players[i]))}">${pawnSVG(`var(--p${i})`)}</span>`;
   g.pos.forEach((p, i) => {
     if (p.room !== undefined) roomEls[p.room].querySelector(".pawns").insertAdjacentHTML("beforeend", pawn(i));
     else { const el = cellEls.get(R.cellKey(p.cell[0], p.cell[1])); if (el) el.insertAdjacentHTML("beforeend", pawn(i)); }
@@ -576,7 +591,7 @@ function renderActions() {
     const here = g.pos[s.you].room;
     if (g.step === "roll") {
       html += b("roll", T.roll, "primary");
-      if (here !== undefined && R.TUNNELS[here] !== undefined) html += b("tunnel", `${TUNNEL_ICON} ${T.tunnel(esc(cname("r" + R.TUNNELS[here])))}`);
+      if (here !== undefined && R.TUNNELS[here] !== undefined) html += b("tunnel", `${HATCH_SVG} ${T.tunnel(esc(cname("r" + R.TUNNELS[here])))}`);
       html += b("accuse", T.accuse, "warn");
     } else if (g.step === "ask") {
       html += b("ask", T.ask, "primary") + b("accuse", T.accuse, "warn") + b("end", T.skipAsk, "ghost");

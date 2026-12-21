@@ -47,7 +47,9 @@ export const DOORS = [
 ];
 // Secret passages between opposite corners.
 export const TUNNELS = { 0: 8, 8: 0, 2: 6, 6: 2 };
-export const START_ROOM = 7;
+// Where each player's pawn starts: squares on the edge of the board, one per seat.
+// Ordered so that a small game still spreads out around the house.
+export const START_CELLS = [[0, 5], [11, 16], [16, 5], [5, 0], [0, 11], [16, 11]];
 
 export function roomAt(r, c) {
   return ROOM_RECTS.findIndex(([t, l, b, rr]) => r >= t && r <= b && c >= l && c <= rr);
@@ -127,7 +129,10 @@ export function newGame(n, rng = Math.random) {
   for (const h of hands) h.sort((a, b) => CARDS.indexOf(a) - CARDS.indexOf(b));
   return {
     n, answer, hands,
-    pos: Array.from({ length: n }, () => ({ room: START_ROOM })),
+    pos: Array.from({ length: n }, (_, i) => ({ cell: [...START_CELLS[i]] })),
+    // Where each hiding place's token stands on the board: six different rooms to begin with.
+    // Asking about one carries it into the room you're in.
+    items: shuffle([...Array(ROOMS).keys()], rng).slice(0, HIDES),
     out: Array(n).fill(false),
     turn: 0,
     step: "roll",   // roll -> move -> ask -> (show) -> after; or roll -> tunnel -> ask ...
@@ -218,6 +223,7 @@ export function applyAction(g, seat, act, rng = Math.random, now = Date.now()) {
       const room = g.pos[seat].room;
       if (!/^s[0-5]$/.test(act.s || "") || !/^h[0-5]$/.test(act.h || "")) return { error: "bad-ask" };
       g.ask = { by: seat, s: act.s, r: "r" + room, h: act.h, shower: undefined, card: undefined };
+      if (g.items) g.items[+act.h.slice(1)] = room;
       resolveAsk(g, rng);
       return done();
     }
@@ -271,6 +277,7 @@ export function viewFor(g, seat) {
     hand: seat !== null && seat < g.n ? g.hands[seat] : [],
     handCounts: g.hands.map((h) => h.length),
     pos: g.pos,
+    items: g.items,
     out: g.out,
     turn: g.turn,
     step: g.step,

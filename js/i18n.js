@@ -6,11 +6,13 @@ export function setLang(l) { try { localStorage.setItem(KEY, l); } catch {} loca
 export const digits = (n) => (LANG === "fa" ? String(n).replace(/[0-9]/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[d]) : String(n));
 
 // Pictures for the cards (the same in both languages).
+import { itemSVG, roomSVG } from "./art.js?v=2";
 export const ICONS = {
   s0: "👴", s1: "👩", s2: "🧑", s3: "👧", s4: "👨‍🌾", s5: "👨‍⚕️",
   r0: "🪜", r1: "🏛️", r2: "📚", r3: "🪞", r4: "⛲", r5: "🍊", r6: "🍳", r7: "🚪", r8: "🕯️",
-  h0: "🫖", h1: "🧰", h2: "🏺", h3: "📖", h4: "🧶", h5: "🎁",
 };
+for (let i = 0; i < 6; i++) ICONS["h" + i] = itemSVG("h" + i);
+for (let i = 0; i < 9; i++) ICONS["r" + i] = roomSVG(i, i === 4 ? [3, 3] : [5, 5], [], "ico rico" + (i === 4 ? " round" : ""));
 
 const fa = {
   appName: "کارآگاه",
@@ -119,9 +121,10 @@ const fa = {
   rulesHTML: `<h2>قوانین</h2>
     <p>گردنبند فیروزهٔ مادربزرگ گم شده. سه کارت در پاکت راز است: <b>چه کسی</b>، <b>کدام اتاق</b> و <b>داخل چه چیزی</b>. بقیهٔ کارت‌ها بین بازیکن‌ها پخش می‌شود.</p>
     <ol>
+      <li>هر کس از خانهٔ هم‌رنگ خودش در لبهٔ صفحه شروع می‌کند.</li>
       <li>در نوبتتان تاس بیندازید و تا همان تعداد قدم در حیاط راه بروید. با رسیدن به در یک اتاق وارد می‌شوید.</li>
       <li>از چهار اتاق گوشه، راه مخفی به اتاق روبه‌رو هست.</li>
-      <li>در اتاق بپرسید: یک نفر و یک جای پنهان (اتاق همان اتاقی است که در آن هستید).</li>
+      <li>در اتاق بپرسید: یک نفر و یک جای پنهان (اتاق همان اتاقی است که در آن هستید). آن جای پنهان روی صفحه به اتاق شما می‌آید.</li>
       <li>بازیکن‌های بعدی به ترتیب نگاه می‌کنند؛ اولین کسی که یکی از آن کارت‌ها را دارد، یکی را فقط به شما نشان می‌دهد.</li>
       <li>با یادداشت، کارت‌های دیده‌شده را خط بزنید.</li>
       <li>وقتی مطمئن شدید، در نوبتتان اتهام بزنید. درست: برنده. غلط: بیرون (ولی هنوز کارت نشان می‌دهید).</li>
@@ -234,9 +237,10 @@ const en = {
   rulesHTML: `<h2>Rules</h2>
     <p>Grandma's turquoise necklace is missing. Three cards are in the secret envelope: <b>who</b>, <b>which room</b> and <b>inside what</b>. The other cards are dealt to the players.</p>
     <ol>
+      <li>Everyone starts on the square of their own colour at the edge of the board.</li>
       <li>On your turn roll the dice and walk up to that many steps through the courtyard. Reaching a room's door takes you in.</li>
       <li>The four corner rooms have secret passages to the opposite corner.</li>
-      <li>In a room, ask: one person and one hiding place (the room is the one you're in).</li>
+      <li>In a room, ask: one person and one hiding place (the room is the one you're in). That hiding place's token moves into your room.</li>
       <li>The next players check in turn; the first holding one of those cards shows you one, privately.</li>
       <li>Cross off cards you've seen in your notes.</li>
       <li>When you're sure, accuse on your turn. Right: you win. Wrong: you're out (but still show cards).</li>
