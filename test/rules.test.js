@@ -52,14 +52,37 @@ describe("the house", () => {
     }
   });
   it("walks only as far as the dice allow", () => {
-    const one = R.reachable({ room: R.START_ROOM }, 1);
+    const one = R.reachable({ room: 7 }, 1);
     expect([...one.cells.values()].map(([r, c]) => `${r},${c}`).sort()).toEqual(["11,7", "11,9"]);
     expect(one.rooms.size).toBe(0);
-    const two = R.reachable({ room: R.START_ROOM }, 2);
+    const two = R.reachable({ room: 7 }, 2);
     expect(two.rooms.size).toBe(0);
-    const far = R.reachable({ room: R.START_ROOM }, 12);
-    expect(far.rooms.has(R.START_ROOM)).toBe(false); // can't walk back into the room you left
+    const far = R.reachable({ room: 7 }, 12);
+    expect(far.rooms.has(7)).toBe(false); // can't walk back into the room you left
     expect(far.rooms.has(4)).toBe(true);
+  });
+});
+
+describe("start and hiding-place tokens", () => {
+  it("starts every pawn on its own square at the edge of the board", () => {
+    const g = R.newGame(6, rngFrom(5));
+    const keys = g.pos.map((p) => p.cell.join(","));
+    expect(new Set(keys).size).toBe(6);
+    for (const p of g.pos) {
+      const [r, c] = p.cell;
+      expect(R.walkable(r, c)).toBe(true);
+      expect(r === 0 || c === 0 || r === R.SIZE - 1 || c === R.SIZE - 1).toBe(true);
+      expect(R.reachable(p, 2).cells.size).toBeGreaterThan(0);
+    }
+  });
+  it("puts the hiding places in different rooms and carries one along when asked about", () => {
+    const rng = rngFrom(9);
+    const g = R.newGame(3, rng);
+    expect(new Set(g.items).size).toBe(6);
+    g.pos[0] = { room: 3 }; g.step = "ask";
+    R.applyAction(g, 0, { type: "ask", s: "s1", h: "h4" }, rng);
+    expect(g.items[4]).toBe(3);
+    expect(R.viewFor(g, 1).items[4]).toBe(3);
   });
 });
 
